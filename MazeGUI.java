@@ -14,7 +14,22 @@ public class MazeGUI extends JPanel implements KeyListener {
         setBackground(new Color(15, 23, 42));
         setFocusable(true);
         addKeyListener(this);
+     
+        javax.swing.Timer timer = new javax.swing.Timer(500, e -> {
+            if (myMap.moveMonsterAndCheckHit()) {
+                hp--;
+                statusMsg = "몬스터(M)에게 잡혀 체력이 1 깎였습니다!";
+            }
+            repaint();
+            if (hp <= 0) {
+                ((javax.swing.Timer) e.getSource()).stop();
+                JOptionPane.showMessageDialog(this, "몬스터에게 잡혀 체력이 떨어졌습니다! 게임 오버!");
+                System.exit(0);
+            }
+        });
+        timer.start();
     }
+    
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -43,6 +58,12 @@ public class MazeGUI extends JPanel implements KeyListener {
                 else if (ch == 'x') {
                     g.setColor(new Color(71, 85, 105)); g.fillRect(x, y, size - 1, size - 1);
                     g.setColor(new Color(34, 197, 94)); g.fillOval(x + 3, y + 3, size - 7, size - 7);
+                }
+                if (r == myMap.getMonRow() && c == myMap.getMonCol() && ch != '?') {
+                    g.setColor(new Color(168, 85, 247));
+                    g.fillOval(x + 2, y + 2, size - 5, size - 5);
+                    g.setColor(Color.WHITE);
+                    g.drawString("M", x + 6, y + 16);
                 }
             }
         }

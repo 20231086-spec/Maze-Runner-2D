@@ -117,7 +117,7 @@ public class MazeGUI extends JPanel implements KeyListener {
             wallHits++;
             if (wallHits >= 3) {
                 hp--; wallHits = 0;
-                statusMsg = "벽에 3번 부딪혀 체력이 1 깎였습니다!";
+                statusMsg = "벽R에 3번 부딪혀 체력이 1 깎였습니다!";
             } else {
                 statusMsg = "벽에 부딪혔습니다! (" + wallHits + "/3회 경고)";
             }
@@ -180,8 +180,10 @@ public class MazeGUI extends JPanel implements KeyListener {
             JOptionPane.showMessageDialog(this, "랭킹을 불러오는 중 오류가 발생했습니다.");
         }
 
-        records.sort((a, b) -> Integer.compare(Integer.parseInt(a[1]), Integer.parseInt(b[1])));
-
+        records.sort((a, b) -> {
+            int cmp = Integer.compare(Integer.parseInt(a[1]), Integer.parseInt(b[1]));
+            return (cmp != 0) ? cmp : Double.compare(Double.parseDouble(a[2]), Double.parseDouble(b[2]));
+        });
         StringBuilder sb = new StringBuilder("===== 명예의 전당 (TOP 5) =====\n");
         int limit = Math.min(5, records.size());
         for (int i = 0; i < limit; i++) {

@@ -111,8 +111,8 @@ else if (direction.equals("D")) direction = "R";
         System.out.println("[경고] 75번 이동했습니다! 이제 25번 남았습니다.");
     } else if (moves == 90) {
         System.out.println("[위험] 90번 이동했습니다! 10번밖에 안 남았습니다!");
-    } else if (moves >= 100 && !myMap.didIWin()) {
-        System.out.println("이동 횟수(100회)를 모두 써서 출구가 닫혔습니다. 게임 오버!");
+  } else if (moves >= maxMoves && !myMap.didIWin()) {
+        System.out.println("이동 횟수(" + maxMoves + "회)를 모두 써서 출구가 닫혔습니다. 게임 오버!");
         System.exit(0);
     }
 }
@@ -177,7 +177,7 @@ else if (direction.equals("D")) direction = "R";
         records.sort((a, b) -> Integer.compare(Integer.parseInt(a[1]), Integer.parseInt(b[1])));
 
         // 3. TOP 5 출력하기
-        System.out.println("\n===== 🏆 명예의 전당 (TOP 5) =====");
+        System.out.println("\n===== 명예의 전당 (TOP 5) =====");
         int limit = Math.min(5, records.size());
         for (int i = 0; i < limit; i++) {
             String[] r = records.get(i);

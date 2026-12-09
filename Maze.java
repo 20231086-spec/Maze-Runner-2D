@@ -93,8 +93,8 @@ public class Maze {
     }
 
     private boolean isThereAPit(int rowMove, int colMove) {
-        if (col + colMove > 20 || col + colMove < 0 ||
-                row + rowMove > 20 || row + rowMove < 0  ) {
+        if (col + colMove >= 20 || col + colMove < 0 ||
+                row + rowMove >= 20 || row + rowMove < 0  ) {
             return false;
         } else if (solution[row + rowMove][col + colMove] == '0') {
             myMap[row+rowMove][col+colMove] = '0';
@@ -346,7 +346,7 @@ public class Maze {
         solution[6][4] = '0';
         solution[15][4] = '0';
         solution[9][10] = '0';
-        solution[13][17] = '0';
+        //solution[13][17] = '0';
         solution[13][15] = '0';
         solution[18][10] = '0';
     }

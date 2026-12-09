@@ -15,7 +15,7 @@ public class MazeGUI extends JPanel implements KeyListener {
         setFocusable(true);
         addKeyListener(this);
      
-        javax.swing.Timer timer = new javax.swing.Timer(500, e -> {
+        javax.swing.Timer timer = new javax.swing.Timer(1500, e -> {
             if (myMap.moveMonsterAndCheckHit()) {
                 hp--;
                 statusMsg = "몬스터(M)에게 잡혀 체력이 1 깎였습니다!";

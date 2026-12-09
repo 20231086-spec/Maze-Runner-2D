@@ -1,35 +1,43 @@
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.*;
+import java.util.ArrayList;
+import java.util.Scanner;
 
 public class MazeGUI extends JPanel implements KeyListener {
     Maze myMap;
     int movesTaken = 0, maxMoves = 100, hp = 3, wallHits = 0;
+    long startTime;
+    boolean gameOver = false;
+    javax.swing.Timer timer;
     String statusMsg = "방향키(↑↓←→) 또는 WASD로 이동하세요!";
 
     public MazeGUI(int level) {
         myMap = new Maze(level);
         maxMoves = (level == 1) ? 120 : (level == 3) ? 80 : 100;
+        startTime = System.currentTimeMillis();
         setPreferredSize(new Dimension(500, 560));
         setBackground(new Color(15, 23, 42));
         setFocusable(true);
         addKeyListener(this);
-     
-        javax.swing.Timer timer = new javax.swing.Timer(1500, e -> {
+
+        timer = new javax.swing.Timer(1500, e -> {
+            if (gameOver) return;
             if (myMap.moveMonsterAndCheckHit()) {
                 hp--;
                 statusMsg = "몬스터(M)에게 잡혀 체력이 1 깎였습니다!";
             }
             repaint();
             if (hp <= 0) {
-                ((javax.swing.Timer) e.getSource()).stop();
+                gameOver = true;
+                timer.stop();
                 JOptionPane.showMessageDialog(this, "몬스터에게 잡혀 체력이 떨어졌습니다! 게임 오버!");
-                System.exit(0);
+                askRestart();
             }
         });
         timer.start();
     }
-    
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -37,7 +45,8 @@ public class MazeGUI extends JPanel implements KeyListener {
         g.setColor(Color.WHITE);
         g.setFont(new Font("Malgun Gothic", Font.BOLD, 15));
         String hearts = "♥".repeat(Math.max(0, hp)) + "♡".repeat(Math.max(0, 3 - hp));
-        g.drawString("체력: " + hearts + "   남은 기회: " + (maxMoves - movesTaken) + "회", 20, 30);
+        long elapsedSec = (System.currentTimeMillis() - startTime) / 1000;
+        g.drawString("체력: " + hearts + "   남은 기회: " + (maxMoves - movesTaken) + "회   시간: " + elapsedSec + "초", 20, 30);
         g.drawString("횃불(T): " + (myMap.getHasTorch() ? "보유" : "없음") + "  |  열쇠(K): " + (myMap.getHasKey() ? "보유" : "없음"), 20, 55);
 
         String[] rows = myMap.getWebMapString().replace("\\n", "\n").split("\n");
@@ -73,6 +82,7 @@ public class MazeGUI extends JPanel implements KeyListener {
 
     @Override
     public void keyPressed(KeyEvent e) {
+        if (gameOver) return;
         int code = e.getKeyCode();
         String dir = "";
         if (code == KeyEvent.VK_UP || code == KeyEvent.VK_W) dir = "U";
@@ -91,7 +101,10 @@ public class MazeGUI extends JPanel implements KeyListener {
 
         if (moved) {
             movesTaken++;
-            statusMsg = "이동했습니다!";
+            if (movesTaken == 50) statusMsg = "[주의] 50번 이동했습니다!";
+            else if (movesTaken == 75) statusMsg = "[경고] 75번 이동했습니다!";
+            else if (movesTaken == 90) statusMsg = "[위험] 90번 이동했습니다!";
+            else statusMsg = "이동했습니다!";
         } else if (myMap.isThereAPit(dir)) {
             int ans = JOptionPane.showConfirmDialog(this, "앞에 함정이 있습니다! 뛰어넘을까요?", "함정 발견", JOptionPane.YES_NO_OPTION);
             if (ans == JOptionPane.YES_OPTION) {
@@ -122,10 +135,70 @@ public class MazeGUI extends JPanel implements KeyListener {
         repaint();
 
         if (myMap.getRawWin()) {
-            JOptionPane.showMessageDialog(this, "축하합니다! " + movesTaken + "번 만에 탈출했습니다!");
-            System.exit(0);
+            gameOver = true;
+            timer.stop();
+            double seconds = (System.currentTimeMillis() - startTime) / 1000.0;
+            saveAndShowRanking(movesTaken, seconds);
+            askRestart();
         } else if (hp <= 0 || movesTaken >= maxMoves) {
+            gameOver = true;
+            timer.stop();
             JOptionPane.showMessageDialog(this, "게임 오버!");
+            askRestart();
+        }
+    }
+
+    private void saveAndShowRanking(int moves, double seconds) {
+        String name = JOptionPane.showInputDialog(this,
+                String.format("축하합니다! 총 %d번 이동, %.1f초 만에 탈출했습니다!\n랭킹에 등록할 닉네임을 입력하세요:", moves, seconds));
+        if (name == null || name.trim().isEmpty()) {
+            name = "익명";
+        }
+        name = name.trim().replace(",", "");
+
+        try {
+            FileWriter fw = new FileWriter("ranking.txt", true);
+            fw.write(name + "," + moves + "," + String.format("%.1f", seconds) + "\n");
+            fw.close();
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "랭킹 저장 중 오류가 발생했습니다.");
+        }
+
+        ArrayList<String[]> records = new ArrayList<>();
+        try {
+            File file = new File("ranking.txt");
+            Scanner fileScanner = new Scanner(file);
+            while (fileScanner.hasNextLine()) {
+                String line = fileScanner.nextLine().trim();
+                if (!line.isEmpty()) {
+                    String[] parts = line.split(",");
+                    if (parts.length >= 3) records.add(parts);
+                }
+            }
+            fileScanner.close();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "랭킹을 불러오는 중 오류가 발생했습니다.");
+        }
+
+        records.sort((a, b) -> Integer.compare(Integer.parseInt(a[1]), Integer.parseInt(b[1])));
+
+        StringBuilder sb = new StringBuilder("===== 명예의 전당 (TOP 5) =====\n");
+        int limit = Math.min(5, records.size());
+        for (int i = 0; i < limit; i++) {
+            String[] r = records.get(i);
+            sb.append((i + 1)).append("위 | ").append(r[0]).append(" | ")
+              .append(r[1]).append("회 이동 | ").append(r[2]).append("초\n");
+        }
+        JOptionPane.showMessageDialog(this, sb.toString(), "명예의 전당 (TOP 5)", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void askRestart() {
+        int retry = JOptionPane.showConfirmDialog(this, "다시 도전하시겠습니까?", "게임 종료", JOptionPane.YES_NO_OPTION);
+        if (retry == JOptionPane.YES_OPTION) {
+            Window win = SwingUtilities.getWindowAncestor(this);
+            if (win != null) win.dispose();
+            startGame();
+        } else {
             System.exit(0);
         }
     }
@@ -133,10 +206,11 @@ public class MazeGUI extends JPanel implements KeyListener {
     public void keyTyped(KeyEvent e) {}
     public void keyReleased(KeyEvent e) {}
 
-    public static void main(String[] args) {
+    public static void startGame() {
         String[] options = {"1. 쉬움 (안개X)", "2. 보통 (5x5)", "3. 어려움 (3x3)"};
         int choice = JOptionPane.showOptionDialog(null, "난이도를 선택하세요!", "Maze Runner 2D",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[1]);
+        if (choice == JOptionPane.CLOSED_OPTION) System.exit(0);
         int level = (choice == 0) ? 1 : (choice == 2) ? 3 : 2;
 
         JFrame frame = new JFrame("Maze Runner 2D");
@@ -145,5 +219,9 @@ public class MazeGUI extends JPanel implements KeyListener {
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    public static void main(String[] args) {
+        startGame();
     }
 }

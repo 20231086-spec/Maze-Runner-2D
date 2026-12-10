@@ -117,7 +117,7 @@ public class MazeGUI extends JPanel implements KeyListener {
             wallHits++;
             if (wallHits >= 3) {
                 hp--; wallHits = 0;
-                statusMsg = "벽R에 3번 부딪혀 체력이 1 깎였습니다!";
+                statusMsg = "벽에 3번 부딪혀 체력이 1 깎였습니다!";
             } else {
                 statusMsg = "벽에 부딪혔습니다! (" + wallHits + "/3회 경고)";
             }
